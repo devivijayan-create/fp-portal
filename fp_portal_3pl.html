@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fleet Partner Portal — 3PL Partner View</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy:#1B2A4A;--navy-light:#2C3E6B;--blue:#3498DB;--blue-light:#EBF5FB;
+  --green:#27AE60;--green-light:#E8F8F0;--orange:#F39C12;--orange-light:#FEF5E7;
+  --red:#E74C3C;--red-light:#FDEDEC;--yellow:#F1C40F;--yellow-light:#FEF9E7;
+  --g50:#F8F9FA;--g100:#F1F3F5;--g200:#E9ECEF;--g300:#DEE2E6;--g500:#868E96;--g700:#495057;--g900:#212529;
+  --white:#FFF;--shadow:0 2px 8px rgba(0,0,0,.08);--shadow-lg:0 4px 16px rgba(0,0,0,.12);--radius:10px;--to:#FF5A00;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--g50);color:var(--g900)}
+
+/* LOGIN */
+.login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#1B2A4A 0%,#2C3E6B 50%,#1B2A4A 100%);z-index:500;display:flex;align-items:center;justify-content:center}
+.login-screen.hidden{display:none}
+.login-card{background:var(--white);border-radius:16px;width:440px;max-width:95%;box-shadow:0 25px 80px rgba(0,0,0,.35);overflow:hidden}
+.login-card-header{background:var(--navy);padding:32px 36px 24px;text-align:center}
+.login-card-header .logo{font-size:28px;font-weight:800;color:var(--white)}.login-card-header .logo span{color:var(--to)}
+.login-card-header .sub{font-size:13px;color:rgba(255,255,255,.6)}
+.login-card-body{padding:32px 36px}
+.login-card-body h2{font-size:20px;margin-bottom:4px;text-align:center}
+.login-card-body .desc{font-size:13px;color:var(--g500);text-align:center;margin-bottom:24px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--g700);letter-spacing:.4px;margin-bottom:6px}
+.form-group input{width:100%;padding:11px 14px;border:1.5px solid var(--g300);border-radius:8px;font-size:14px;outline:none;transition:.15s}
+.form-group input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(52,152,219,.15)}
+.form-group input.error{border-color:var(--red)}
+.form-group .hint{font-size:11px;color:var(--g500);margin-top:4px}
+.form-group .err{font-size:12px;color:var(--red);margin-top:4px;display:none}.form-group .err.vis{display:block}
+.login-btn{width:100%;padding:12px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none;transition:.15s;margin-bottom:12px}
+.login-btn.google{background:var(--white);border:1.5px solid var(--g300);color:var(--g900);display:flex;align-items:center;justify-content:center;gap:10px}
+.login-btn.google:hover{background:var(--g50);border-color:var(--g500)}
+.login-btn.primary{background:var(--to);color:var(--white)}.login-btn.primary:hover{background:#E04E00}
+.login-divider{display:flex;align-items:center;gap:12px;margin:18px 0;font-size:12px;color:var(--g500)}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--g200)}
+.login-footer{padding:16px 36px;background:var(--g50);border-top:1px solid var(--g200);text-align:center;font-size:12px;color:var(--g500)}
+.login-footer a{color:var(--blue);text-decoration:none;font-weight:600}
+.login-loading{display:none;align-items:center;justify-content:center;gap:10px;padding:12px;font-size:14px;color:var(--g700)}
+.login-loading.vis{display:flex}
+.spinner{width:20px;height:20px;border:3px solid var(--g200);border-top-color:var(--to);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* NAV */
+.topnav{background:var(--navy);color:var(--white);display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-lg)}
+.topnav .logo{font-size:20px;font-weight:700;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}.topnav .logo span{color:var(--to)}
+.topnav .user-info{display:flex;align-items:center;gap:10px;font-size:13px}
+.topnav .avatar{width:34px;height:34px;border-radius:50%;background:var(--to);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.topnav .live-badge{display:flex;align-items:center;gap:5px;background:rgba(39,174,96,.2);border:1px solid rgba(39,174,96,.4);border-radius:20px;padding:4px 12px;font-size:11px;color:#58D68D;font-weight:600}
+.topnav .live-badge .dot{width:7px;height:7px;border-radius:50%;background:#58D68D;animation:pulse 1.5s infinite}
+
+/* LAYOUT */
+.container{max-width:1400px;margin:0 auto;padding:24px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border-left:4px solid var(--blue);transition:.15s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.stat-card.green{border-left-color:var(--green)}.stat-card.orange{border-left-color:var(--orange)}.stat-card.red{border-left-color:var(--red)}
+.stat-card .label{font-size:12px;color:var(--g500);text-transform:uppercase;font-weight:600;letter-spacing:.5px}
+.stat-card .value{font-size:32px;font-weight:700;margin:4px 0}
+.stat-card .trend{font-size:12px;display:flex;align-items:center;gap:4px}.stat-card .trend.up{color:var(--green)}.stat-card .trend.down{color:var(--red)}
+.panel{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:24px;overflow:hidden}
+.panel-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--g200)}
+.panel-header h3{font-size:15px;font-weight:700}
+.panel-body{padding:20px}
+.chart-container{position:relative;height:280px}
+.filters select{padding:7px 12px;border:1px solid var(--g300);border-radius:6px;font-size:13px;background:var(--white);outline:none}
+
+/* CALENDAR */
+.calendar-nav{display:flex;align-items:center;gap:16px}
+.calendar-nav button{border:1px solid var(--g300);background:var(--white);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.calendar-nav button:hover{background:var(--g100)}
+.calendar-nav .month-label{font-size:16px;font-weight:700;min-width:160px;text-align:center}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--g200);border-radius:8px;overflow:hidden;margin-top:16px}
+.calendar-grid .day-header{background:var(--navy);color:var(--white);padding:10px;text-align:center;font-size:12px;font-weight:700;text-transform:uppercase}
+.calendar-grid .day-cell{background:var(--white);min-height:110px;padding:8px;cursor:pointer;transition:.15s}
+.calendar-grid .day-cell:hover{background:var(--g50)}
+.calendar-grid .day-cell.other-month{background:var(--g100);color:var(--g500)}
+.calendar-grid .day-cell.today{background:#EBF5FB}
+.calendar-grid .day-cell .day-num{font-size:13px;font-weight:700;color:var(--g700);margin-bottom:4px}
+.event-chip{font-size:10px;padding:3px 6px;border-radius:4px;margin-bottom:3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;transition:.1s}
+.event-chip:hover{transform:scale(1.02)}
+.event-chip.training{background:var(--blue-light);color:#1A5276;border-left:3px solid var(--blue)}
+.event-chip.recognition{background:var(--green-light);color:#1E8449;border-left:3px solid var(--green)}
+.event-chip.workshop{background:var(--orange-light);color:#935116;border-left:3px solid var(--orange)}
+.event-chip.mandatory{background:var(--yellow-light);color:#7D6608;border-left:3px solid var(--yellow)}
+.legend{display:flex;gap:16px;padding:12px 0;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--g700)}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--g100);padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--g700);letter-spacing:.3px;border-bottom:2px solid var(--g200)}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--g200);vertical-align:middle}
+tbody tr:hover{background:var(--g50)}
+.status-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.status-badge.attended{background:var(--green-light);color:var(--green)}
+.status-badge.absent{background:var(--red-light);color:var(--red)}
+.status-badge.pending{background:var(--g200);color:var(--g500)}
+.pct-bar{display:flex;align-items:center;gap:10px}
+.pct-bar .bar{flex:1;height:8px;background:var(--g200);border-radius:10px;overflow:hidden;min-width:80px}
+.pct-bar .bar .fill{height:100%;border-radius:10px;transition:.5s}
+.pct-bar .bar .fill.high{background:var(--green)}.pct-bar .bar .fill.mid{background:var(--orange)}.pct-bar .bar .fill.low{background:var(--red)}
+.pct-bar .pct-label{font-weight:700;font-size:14px;min-width:42px;text-align:right}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-overlay.active{display:flex}
+.modal{background:var(--white);border-radius:12px;max-width:850px;width:95%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--g200);display:flex;align-items:flex-start;justify-content:space-between}
+.modal-header .event-type-tag{padding:4px 12px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase}
+.modal-header .close-btn{border:none;background:var(--g100);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.modal-header .close-btn:hover{background:var(--g300)}
+.modal-body{padding:20px 24px}
+.modal-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.modal-meta .meta-label{font-size:11px;text-transform:uppercase;color:var(--g500);font-weight:600}
+.modal-meta .meta-value{font-size:14px;font-weight:600;margin-top:2px}
+.modal .att-summary{display:flex;gap:16px;margin-bottom:16px;padding:12px;background:var(--g50);border-radius:8px}
+.modal .att-summary .att-item{text-align:center;flex:1}
+.modal .att-summary .att-item .att-num{font-size:24px;font-weight:700}
+.modal .att-summary .att-item .att-label{font-size:11px;color:var(--g500);text-transform:uppercase}
+
+@media(max-width:900px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.stats-row{grid-template-columns:1fr}.topnav{padding:0 12px}.container{padding:12px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <div class="login-card-header">
+      <div class="logo"><span>talabat</span> Fleet Partner Portal</div>
+      <div class="sub">Training & Event Calendar for Fleet Partners</div>
+    </div>
+    <div class="login-card-body">
+      <h2>Fleet Partner Login</h2>
+      <p class="desc">Sign in with your talabat fleet partner email to view your events, rider allocations, and attendance.</p>
+      <button class="login-btn google" onclick="googleSSO()">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+        Sign in with Google (talabat)
+      </button>
+      <div class="login-divider">or sign in with email</div>
+      <div id="login-form">
+        <div class="form-group">
+          <label>Fleet Partner Email</label>
+          <input type="email" id="login-email" placeholder="your.email@talabat.com" onkeydown="if(event.key==='Enter')attemptLogin()">
+          <div class="hint">Use your talabat fleet partner email</div>
+          <div class="err" id="email-err">Please enter a valid @talabat.com email</div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="Enter your Google password" onkeydown="if(event.key==='Enter')attemptLogin()">
+          <div class="hint">Same password you use for Google</div>
+          <div class="err" id="pass-err">Password is required</div>
+        </div>
+        <button class="login-btn primary" onclick="attemptLogin()">Sign In</button>
+      </div>
+      <div class="login-loading" id="login-loading"><div class="spinner"></div><span>Authenticating via Google Workspace...</span></div>
+      <div id="login-error" style="display:none;padding:10px 14px;background:var(--red-light);border:1px solid var(--red);border-radius:8px;font-size:13px;color:var(--red);margin-top:12px;text-align:center;"></div>
+    </div>
+    <div class="login-footer">Having trouble? Contact <a href="#">ops-support@talabat.com</a></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="topnav">
+  <div class="logo"><span>talabat</span> Fleet Partner Portal</div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="live-badge"><div class="dot"></div> LIVE</div>
+    <div class="user-info">
+      <span class="name" id="nav-name">Fleet Partner</span>
+      <div class="avatar" id="nav-avatar">FP</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container">
+  <div class="stats-row">
+    <div class="stat-card green">
+      <div class="label">Your Attendance %</div>
+      <div class="value" id="s-att">—</div>
+      <div class="trend" id="s-att-trend">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Events This Month</div>
+      <div class="value" id="s-events">0</div>
+      <div class="trend">Scheduled for you</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="label">Riders Scheduled</div>
+      <div class="value" id="s-riders">0</div>
+      <div class="trend">Across all events</div>
+    </div>
+    <div class="stat-card red">
+      <div class="label">No-Shows This Month</div>
+      <div class="value" id="s-noshows">0</div>
+      <div class="trend" id="s-noshows-trend">—</div>
+    </div>
+  </div>
+
+  <!-- Trend Chart -->
+  <div class="panel">
+    <div class="panel-header">
+      <h3>Your Attendance Trend</h3>
+      <div class="filters"><select id="trend-range"><option value="weekly">Weekly</option><option value="monthly">Monthly (MoM)</option></select></div>
+    </div>
+    <div class="panel-body"><div class="chart-container"><canvas id="trend-chart"></canvas></div></div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="panel">
+    <div class="panel-header">
+      <h3>Event Calendar</h3>
+      <div class="calendar-nav">
+        <button onclick="changeMonth(-1)">&larr; Prev</button>
+        <div class="month-label" id="month-label">May 2026</div>
+        <button onclick="changeMonth(1)">Next &rarr;</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Training</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Recognition</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div> Workshop</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Mandatory</div>
+      </div>
+      <div class="calendar-grid" id="calendar"></div>
+    </div>
+  </div>
+
+  <!-- Events Table -->
+  <div class="panel">
+    <div class="panel-header"><h3>Your Events — Rider Allocation</h3></div>
+    <div class="panel-body" style="padding:0;overflow-x:auto;">
+      <table>
+        <thead><tr><th>Date</th><th>Event</th><th>Type</th><th>Time</th><th>Location</th><th>Riders</th><th>Attendance</th><th>Action</th></tr></thead>
+        <tbody id="events-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- EVENT MODAL -->
+<div class="modal-overlay" id="event-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div id="m-tag" class="event-type-tag" style="background:var(--blue-light);color:#1A5276;margin-bottom:8px;display:inline-block">TRAINING</div>
+        <h2 id="m-title" style="font-size:18px">Event Name</h2>
+      </div>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta">
+        <div><div class="meta-label">Event ID</div><div class="meta-value" id="m-id"></div></div>
+        <div><div class="meta-label">Date</div><div class="meta-value" id="m-date"></div></div>
+        <div><div class="meta-label">Time</div><div class="meta-value" id="m-time"></div></div>
+        <div><div class="meta-label">Location</div><div class="meta-value" id="m-loc"></div></div>
+        <div><div class="meta-label">City</div><div class="meta-value" id="m-city"></div></div>
+      </div>
+      <div class="att-summary">
+        <div class="att-item"><div class="att-num" style="color:var(--g900)" id="m-total">0</div><div class="att-label">Total</div></div>
+        <div class="att-item"><div class="att-num" style="color:var(--green)" id="m-attended">0</div><div class="att-label">Attended</div></div>
+        <div class="att-item"><div class="att-num" style="color:var(--red)" id="m-absent">0</div><div class="att-label">Absent</div></div>
+        <div class="att-item"><div class="att-num" style="color:var(--g500)" id="m-pending">0</div><div class="att-label">Pending</div></div>
+      </div>
+      <table><thead><tr><th>Rider ID</th><th>Rider Name</th><th>Slot Time</th><th>Status</th></tr></thead><tbody id="m-riders"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script>
+const FP_DATA = {
+  devi:{name:"Devi Test Fleet",attPct:0,trend:"—",events:0,riders:0,noshows:0,weeklyAtt:[0,0,0,0,0,0,0,0],monthlyAtt:[0,0,0,0,0]},
+  abc:{name:"ABC Fleet",attPct:87,trend:"+3.2%",events:8,riders:142,noshows:18,weeklyAtt:[82,84,88,90,86,89,87,91],monthlyAtt:[78,80,82,84,87]},
+  xyz:{name:"XYZ Logistics",attPct:75,trend:"-2.3%",events:6,riders:110,noshows:27,weeklyAtt:[78,76,74,73,75,72,77,75],monthlyAtt:[82,80,78,77,75]},
+  speed:{name:"Speed Delivery",attPct:85,trend:"+1.1%",events:10,riders:198,noshows:30,weeklyAtt:[83,84,86,85,87,84,86,85],monthlyAtt:[80,82,83,84,85]},
+  emarat:{name:"Emarat Fleet",attPct:66,trend:"-4.1%",events:5,riders:95,noshows:32,weeklyAtt:[72,70,68,65,64,66,63,66],monthlyAtt:[75,73,72,70,66]},
+  dupay:{name:"DuPay Riders",attPct:82,trend:"+0.5%",events:5,riders:87,noshows:16,weeklyAtt:[80,81,82,83,82,81,84,82],monthlyAtt:[79,80,81,82,82]}
+};
+
+const FP_ACCOUNTS = {
+  'devi.vijayan@talabat.com':{fp:'devi',name:'Devi Test Fleet',initials:'DV'},
+  'fp.abc.dxb@talabat.com':{fp:'abc',name:'ABC Fleet',initials:'AF'},
+  'fp.xyz.shj@talabat.com':{fp:'xyz',name:'XYZ Logistics',initials:'XL'},
+  'fp.speed.dxb@talabat.com':{fp:'speed',name:'Speed Delivery',initials:'SD'},
+  'fp.emarat.dxb@talabat.com':{fp:'emarat',name:'Emarat Fleet',initials:'EF'},
+  'fp.dupay.auh@talabat.com':{fp:'dupay',name:'DuPay Riders',initials:'DR'},
+};
+
+const EVENTS = [
+  {id:"EVT-2026-05-04-01",date:"2026-05-04",day:4,month:4,year:2026,name:"Safety Champions Recognition",type:"recognition",time:"5:00 PM – 7:30 PM",location:"City Walk, B06",city:"Dubai",fpName:"ABC Fleet",riders:15,attended:13,absent:2,pending:0,riderList:[]},
+  {id:"EVT-2026-05-06-01",date:"2026-05-06",day:6,month:4,year:2026,name:"First Aid Training (Batch 1)",type:"training",time:"10:00 AM – 12:00 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"ABC Fleet",riders:20,attended:17,absent:3,pending:0,riderList:[]},
+  {id:"EVT-2026-05-08-01",date:"2026-05-08",day:8,month:4,year:2026,name:"Safety Intervention Workshop",type:"workshop",time:"2:00 PM – 3:30 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"ABC Fleet, Speed Delivery",riders:18,attended:14,absent:4,pending:0,riderList:[]},
+  {id:"EVT-2026-05-14-01",date:"2026-05-14",day:14,month:4,year:2026,name:"Mandatory Safety Briefing",type:"mandatory",time:"9:00 AM – 10:00 AM",location:"B06, City Walk",city:"Dubai",fpName:"ABC Fleet, Emarat Fleet",riders:30,attended:0,absent:0,pending:30,riderList:[]},
+  {id:"EVT-2026-05-20-01",date:"2026-05-20",day:20,month:4,year:2026,name:"First Aid Training (Batch 3)",type:"training",time:"10:00 AM – 12:00 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"Speed Delivery",riders:18,attended:0,absent:0,pending:18,riderList:[]},
+];
+
+let loggedInFP = null;
+let trendChart = null;
+let curMonth = 4, curYear = 2026;
+
+// LOGIN
+function googleSSO(){
+  document.getElementById('login-form').style.display='none';
+  document.getElementById('login-loading').classList.add('vis');
+  setTimeout(()=>{document.getElementById('login-loading').classList.remove('vis');completeLogin('devi.vijayan@talabat.com')},1800);
+}
+function attemptLogin(){
+  const email=document.getElementById('login-email').value.trim().toLowerCase();
+  const pass=document.getElementById('login-pass').value;
+  document.getElementById('email-err').classList.remove('vis');
+  document.getElementById('pass-err').classList.remove('vis');
+  document.getElementById('login-error').style.display='none';
+  let err=false;
+  if(!email||!email.endsWith('@talabat.com')){document.getElementById('email-err').classList.add('vis');err=true}
+  if(!pass){document.getElementById('pass-err').classList.add('vis');err=true}
+  if(err)return;
+  document.getElementById('login-form').style.display='none';
+  document.getElementById('login-loading').classList.add('vis');
+  setTimeout(()=>{document.getElementById('login-loading').classList.remove('vis');
+    if(FP_ACCOUNTS[email]||email.endsWith('@talabat.com')){completeLogin(email)}
+    else{document.getElementById('login-form').style.display='block';document.getElementById('login-error').textContent='Account not found.';document.getElementById('login-error').style.display='block'}
+  },1500);
+}
+function completeLogin(email){
+  const acct=FP_ACCOUNTS[email]||{fp:'devi',name:email.split('@')[0],initials:email.substring(0,2).toUpperCase()};
+  loggedInFP=acct;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('nav-name').textContent=acct.name;
+  document.getElementById('nav-avatar').textContent=acct.initials;
+  loadDashboard();
+}
+
+// DASHBOARD
+function loadDashboard(){
+  const fp=FP_DATA[loggedInFP.fp]||FP_DATA.devi;
+  document.getElementById('s-att').textContent=fp.attPct?fp.attPct+'%':'—';
+  document.getElementById('s-att-trend').textContent=fp.trend==='—'?'No data yet':fp.trend+' vs last month';
+  document.getElementById('s-att-trend').className='trend '+(fp.trend.startsWith('+')?'up':fp.trend.startsWith('-')?'down':'');
+  document.getElementById('s-events').textContent=fp.events;
+  document.getElementById('s-riders').textContent=fp.riders;
+  document.getElementById('s-noshows').textContent=fp.noshows;
+  buildTrendChart(fp);
+  renderCalendar();
+  buildEventsTable();
+}
+function buildTrendChart(fp){
+  if(trendChart)trendChart.destroy();
+  const ctx=document.getElementById('trend-chart').getContext('2d');
+  trendChart=new Chart(ctx,{type:'line',data:{labels:['W1 Apr','W2 Apr','W3 Apr','W4 Apr','W1 May','W2 May','W3 May','W4 May'],datasets:[{label:'Your Attendance %',data:fp.weeklyAtt,borderColor:'#3498DB',backgroundColor:'rgba(52,152,219,.1)',fill:true,tension:.3,borderWidth:3,pointRadius:5,pointBackgroundColor:'#3498DB'},{label:'Target (85%)',data:Array(8).fill(85),borderColor:'#E74C3C',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{usePointStyle:true,padding:20}}},scales:{y:{min:50,max:100,ticks:{callback:v=>v+'%'}}}}});
+}
+function getMyEvents(){
+  if(!loggedInFP)return EVENTS;
+  const fpName=FP_DATA[loggedInFP.fp]?.name||'';
+  return EVENTS.filter(e=>!e.fpName||e.fpName.includes(fpName));
+}
+function buildEventsTable(){
+  const tbody=document.getElementById('events-tbody');tbody.innerHTML='';
+  const evts=[...getMyEvents()].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const tc={training:{bg:'var(--blue-light)',c:'#1A5276'},recognition:{bg:'var(--green-light)',c:'#1E8449'},workshop:{bg:'var(--orange-light)',c:'#935116'},mandatory:{bg:'var(--yellow-light)',c:'#7D6608'}};
+  evts.forEach(evt=>{
+    const t=tc[evt.type]||tc.training;
+    const rc=evt.riderList?.length||evt.riders||0;
+    const att=evt.attended||0;const pct=att>0?Math.round(att/rc*100):0;
+    const past=new Date(evt.date)<new Date()&&att>0;
+    const cls=pct>=80?'high':pct>=60?'mid':'low';
+    const se=JSON.stringify(evt).replace(/'/g,'&#39;');
+    tbody.innerHTML+=`<tr${evt.uploaded?' style="background:var(--green-light)"':''}>
+      <td><strong>${fmtDate(evt.date)}</strong>${evt.uploaded?'<br><span style="font-size:10px;color:var(--green);font-weight:700">NEW</span>':''}</td>
+      <td>${evt.name}</td><td><span style="background:${t.bg};color:${t.c};padding:3px 10px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase">${evt.type}</span></td>
+      <td>${evt.time}</td><td>${evt.location}<br><span style="font-size:11px;color:var(--g500)">${evt.city}</span></td>
+      <td><strong>${rc}</strong></td>
+      <td>${past?`<div class="pct-bar"><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div><span class="pct-label">${pct}%</span></div>`:'<span class="status-badge pending">Upcoming</span>'}</td>
+      <td><button onclick='openModal(${se})' style="border:1px solid var(--blue);background:transparent;color:var(--blue);padding:5px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">View Riders</button></td></tr>`;
+  });
+}
+function fmtDate(s){return new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+
+// CALENDAR
+function renderCalendar(){
+  const g=document.getElementById('calendar');g.innerHTML='';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>g.innerHTML+=`<div class="day-header">${d}</div>`);
+  const fd=new Date(curYear,curMonth,1).getDay(),dim=new Date(curYear,curMonth+1,0).getDate(),pmd=new Date(curYear,curMonth,0).getDate();
+  const today=new Date(),td=today.getDate(),tm=today.getMonth(),ty=today.getFullYear();
+  const mn=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('month-label').textContent=mn[curMonth]+' '+curYear;
+  for(let i=fd-1;i>=0;i--)g.innerHTML+=`<div class="day-cell other-month"><div class="day-num">${pmd-i}</div></div>`;
+  const myEvts=getMyEvents();
+  for(let d=1;d<=dim;d++){
+    const isToday=d===td&&curMonth===tm&&curYear===ty;
+    const de=myEvts.filter(e=>{const em=e.month!==undefined?e.month:4;const ey=e.year!==undefined?e.year:2026;return e.day===d&&em===curMonth&&ey===curYear});
+    let eh='';de.forEach(evt=>{const se=JSON.stringify(evt).replace(/'/g,'&#39;');eh+=`<div class="event-chip ${evt.type}" onclick='openModal(${se})'>${evt.name.length>22?evt.name.substring(0,22)+'...':evt.name}</div>`});
+    g.innerHTML+=`<div class="day-cell${isToday?' today':''}"><div class="day-num">${isToday?`<div style="background:var(--blue);color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px">${d}</div>`:d}</div>${eh}</div>`;
+  }
+  const rem=(7-(fd+dim)%7)%7;for(let i=1;i<=rem;i++)g.innerHTML+=`<div class="day-cell other-month"><div class="day-num">${i}</div></div>`;
+}
+function changeMonth(d){curMonth+=d;if(curMonth>11){curMonth=0;curYear++}if(curMonth<0){curMonth=11;curYear--}renderCalendar()}
+
+// MODAL
+function openModal(evt){
+  document.getElementById('m-title').textContent=evt.name;
+  document.getElementById('m-id').textContent=evt.id;
+  document.getElementById('m-date').textContent=fmtDate(evt.date);
+  document.getElementById('m-time').textContent=evt.time;
+  document.getElementById('m-loc').textContent=evt.location;
+  document.getElementById('m-city').textContent=evt.city;
+  const rc=evt.riderList?.length||evt.riders||0;
+  document.getElementById('m-total').textContent=rc;
+  document.getElementById('m-attended').textContent=evt.attended||0;
+  document.getElementById('m-absent').textContent=evt.absent||0;
+  document.getElementById('m-pending').textContent=evt.pending||rc;
+  const tc={training:{bg:'var(--blue-light)',c:'#1A5276',l:'TRAINING'},recognition:{bg:'var(--green-light)',c:'#1E8449',l:'RECOGNITION'},workshop:{bg:'var(--orange-light)',c:'#935116',l:'WORKSHOP'},mandatory:{bg:'var(--yellow-light)',c:'#7D6608',l:'MANDATORY'}};
+  const t=tc[evt.type]||tc.training;const tag=document.getElementById('m-tag');tag.textContent=t.l;tag.style.background=t.bg;tag.style.color=t.c;
+  const tbody=document.getElementById('m-riders');tbody.innerHTML='';
+  if(evt.riderList&&evt.riderList.length>0){evt.riderList.forEach(r=>{const st=(r.status||'pending').toLowerCase();tbody.innerHTML+=`<tr><td>${r.id}</td><td>${r.name}</td><td>${r.slot||evt.time.split('–')[0].trim()}</td><td><span class="status-badge ${st}">${st.charAt(0).toUpperCase()+st.slice(1)}</span></td></tr>`})}
+  else{tbody.innerHTML+=`<tr><td colspan="4" style="text-align:center;color:var(--g500);padding:20px">Rider details will be available once uploaded by operations team</td></tr>`}
+  document.getElementById('event-modal').classList.add('active');
+}
+function closeModal(){document.getElementById('event-modal').classList.remove('active')}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>talabat Fleet Partner Portal</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#1B2A4A 0%,#2C3E6B 50%,#1B2A4A 100%);min-height:100vh;display:flex;align-items:center;justify-content:center}
+.container{text-align:center;padding:40px}
+.logo{font-size:36px;font-weight:800;color:#fff;margin-bottom:8px}
+.logo span{color:#FF5A00}
+.sub{color:rgba(255,255,255,.6);font-size:15px;margin-bottom:48px}
+.cards{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+.card{background:#fff;border-radius:16px;padding:40px 36px;width:340px;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center;transition:transform .2s}
+.card:hover{transform:translateY(-4px)}
+.card .icon{font-size:48px;margin-bottom:16px}
+.card h2{font-size:20px;margin-bottom:8px;color:#1B2A4A}
+.card p{font-size:13px;color:#868E96;margin-bottom:24px;line-height:1.5}
+.card a{display:inline-block;padding:12px 32px;border-radius:8px;font-size:15px;font-weight:700;text-decoration:none;transition:.15s}
+.card.fp a{background:#FF5A00;color:#fff}
+.card.fp a:hover{background:#E04E00}
+.card.admin a{background:#1B2A4A;color:#fff}
+.card.admin a:hover{background:#2C3E6B}
+.footer{margin-top:48px;color:rgba(255,255,255,.4);font-size:12px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo"><span>talabat</span> Fleet Partner Portal</div>
+  <div class="sub">Training & Event Calendar for Fleet Partners</div>
+  <div class="cards">
+    <div class="card fp">
+      <div class="icon">&#128666;</div>
+      <h2>3PL Partner Portal</h2>
+      <p>Fleet partners login here to view your events calendar, rider allocations, and attendance performance.</p>
+      <a href="fp_portal_3pl.html">Open 3PL Portal &rarr;</a>
+    </div>
+    <div class="card admin">
+      <div class="icon">&#128202;</div>
+      <h2>Company Admin Portal</h2>
+      <p>Internal talabat team — view all 3PL performance, bulk upload events, and manage user access.</p>
+      <a href="fp_portal_admin.html">Open Admin Portal &rarr;</a>
+    </div>
+  </div>
+  <div class="footer">talabat Safety & Operations Team</div>
+</div>
+</body>
+</html>

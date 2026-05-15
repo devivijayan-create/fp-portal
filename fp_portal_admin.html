@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fleet Partner Portal — Company Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --navy:#1B2A4A;--navy-light:#2C3E6B;--blue:#3498DB;--blue-light:#EBF5FB;
+  --green:#27AE60;--green-light:#E8F8F0;--orange:#F39C12;--orange-light:#FEF5E7;
+  --red:#E74C3C;--red-light:#FDEDEC;--yellow:#F1C40F;--yellow-light:#FEF9E7;
+  --g50:#F8F9FA;--g100:#F1F3F5;--g200:#E9ECEF;--g300:#DEE2E6;--g500:#868E96;--g700:#495057;--g900:#212529;
+  --white:#FFF;--shadow:0 2px 8px rgba(0,0,0,.08);--shadow-lg:0 4px 16px rgba(0,0,0,.12);--radius:10px;--to:#FF5A00;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--g50);color:var(--g900)}
+
+/* LOGIN */
+.login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#1B2A4A 0%,#2C3E6B 50%,#1B2A4A 100%);z-index:500;display:flex;align-items:center;justify-content:center}
+.login-screen.hidden{display:none}
+.login-card{background:var(--white);border-radius:16px;width:460px;max-width:95%;box-shadow:0 25px 80px rgba(0,0,0,.35);overflow:hidden}
+.login-card-header{background:var(--navy);padding:32px 36px 24px;text-align:center}
+.login-card-header .logo{font-size:26px;font-weight:800;color:var(--white)}.login-card-header .logo span{color:var(--to)}
+.login-card-header .sub{font-size:13px;color:rgba(255,255,255,.6);margin-top:4px}
+.login-card-body{padding:32px 36px}
+.login-card-body h2{font-size:20px;margin-bottom:4px;text-align:center}
+.login-card-body .desc{font-size:13px;color:var(--g500);text-align:center;margin-bottom:24px}
+.login-btn{width:100%;padding:12px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none;transition:.15s;margin-bottom:12px}
+.login-btn.google{background:var(--white);border:1.5px solid var(--g300);color:var(--g900);display:flex;align-items:center;justify-content:center;gap:10px}
+.login-btn.google:hover{background:var(--g50);border-color:var(--g500)}
+.login-loading{display:none;align-items:center;justify-content:center;gap:10px;padding:12px;font-size:14px;color:var(--g700)}
+.login-loading.vis{display:flex}
+.spinner{width:20px;height:20px;border:3px solid var(--g200);border-top-color:var(--to);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.login-footer{padding:16px 36px;background:var(--g50);border-top:1px solid var(--g200);text-align:center;font-size:12px;color:var(--g500)}
+.login-footer a{color:var(--blue);text-decoration:none;font-weight:600}
+.access-denied{display:none;text-align:center;padding:20px 0}
+.access-denied .icon{font-size:48px;margin-bottom:12px}
+.access-denied h3{font-size:18px;color:var(--red);margin-bottom:8px}
+.access-denied p{font-size:13px;color:var(--g700);margin-bottom:16px}
+.access-denied .retry-btn{background:var(--to);color:var(--white);border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+
+/* NAV */
+.topnav{background:var(--navy);color:var(--white);display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-lg)}
+.topnav .logo{font-size:20px;font-weight:700;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}.topnav .logo span{color:var(--to)}
+.topnav .nav-tabs{display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:8px;padding:4px}
+.topnav .nav-tabs button{border:none;background:transparent;color:rgba(255,255,255,.6);padding:8px 18px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+.topnav .nav-tabs button.active{background:var(--white);color:var(--navy)}
+.topnav .nav-tabs button:hover:not(.active){color:var(--white);background:rgba(255,255,255,.15)}
+.topnav .user-info{display:flex;align-items:center;gap:10px;font-size:13px}
+.topnav .avatar{width:34px;height:34px;border-radius:50%;background:var(--to);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.topnav .live-badge{display:flex;align-items:center;gap:5px;background:rgba(39,174,96,.2);border:1px solid rgba(39,174,96,.4);border-radius:20px;padding:4px 12px;font-size:11px;color:#58D68D;font-weight:600}
+.topnav .live-badge .dot{width:7px;height:7px;border-radius:50%;background:#58D68D;animation:pulse 1.5s infinite}
+.role-badge{padding:3px 10px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+
+/* LAYOUT */
+.container{max-width:1400px;margin:0 auto;padding:24px}
+.view{display:none}.view.active{display:block}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border-left:4px solid var(--blue);transition:.15s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.stat-card.green{border-left-color:var(--green)}.stat-card.orange{border-left-color:var(--orange)}.stat-card.red{border-left-color:var(--red)}
+.stat-card .label{font-size:12px;color:var(--g500);text-transform:uppercase;font-weight:600;letter-spacing:.5px}
+.stat-card .value{font-size:32px;font-weight:700;margin:4px 0}
+.stat-card .trend{font-size:12px;display:flex;align-items:center;gap:4px}.stat-card .trend.up{color:var(--green)}.stat-card .trend.down{color:var(--red)}
+.panel{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:24px;overflow:hidden}
+.panel-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--g200)}
+.panel-header h3{font-size:15px;font-weight:700}
+.panel-body{padding:20px}
+.chart-container{position:relative;height:280px}
+.filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.filters select{padding:7px 12px;border:1px solid var(--g300);border-radius:6px;font-size:13px;background:var(--white);outline:none}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--g100);padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--g700);letter-spacing:.3px;border-bottom:2px solid var(--g200);position:sticky;top:0}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--g200);vertical-align:middle}
+tbody tr:hover{background:var(--g50)}
+.status-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.status-badge.attended{background:var(--green-light);color:var(--green)}
+.status-badge.absent{background:var(--red-light);color:var(--red)}
+.status-badge.pending{background:var(--g200);color:var(--g500)}
+.pct-bar{display:flex;align-items:center;gap:10px}
+.pct-bar .bar{flex:1;height:8px;background:var(--g200);border-radius:10px;overflow:hidden;min-width:80px}
+.pct-bar .bar .fill{height:100%;border-radius:10px;transition:.5s}
+.pct-bar .bar .fill.high{background:var(--green)}.pct-bar .bar .fill.mid{background:var(--orange)}.pct-bar .bar .fill.low{background:var(--red)}
+.pct-bar .pct-label{font-weight:700;font-size:14px;min-width:42px;text-align:right}
+
+/* CALENDAR */
+.calendar-nav{display:flex;align-items:center;gap:16px}
+.calendar-nav button{border:1px solid var(--g300);background:var(--white);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.calendar-nav button:hover{background:var(--g100)}
+.calendar-nav .month-label{font-size:16px;font-weight:700;min-width:160px;text-align:center}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--g200);border-radius:8px;overflow:hidden;margin-top:16px}
+.calendar-grid .day-header{background:var(--navy);color:var(--white);padding:10px;text-align:center;font-size:12px;font-weight:700;text-transform:uppercase}
+.calendar-grid .day-cell{background:var(--white);min-height:110px;padding:8px;cursor:pointer;transition:.15s}
+.calendar-grid .day-cell:hover{background:var(--g50)}
+.calendar-grid .day-cell.other-month{background:var(--g100);color:var(--g500)}
+.calendar-grid .day-cell.today{background:#EBF5FB}
+.calendar-grid .day-cell .day-num{font-size:13px;font-weight:700;color:var(--g700);margin-bottom:4px}
+.event-chip{font-size:10px;padding:3px 6px;border-radius:4px;margin-bottom:3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;transition:.1s}
+.event-chip:hover{transform:scale(1.02)}
+.event-chip.training{background:var(--blue-light);color:#1A5276;border-left:3px solid var(--blue)}
+.event-chip.recognition{background:var(--green-light);color:#1E8449;border-left:3px solid var(--green)}
+.event-chip.workshop{background:var(--orange-light);color:#935116;border-left:3px solid var(--orange)}
+.event-chip.mandatory{background:var(--yellow-light);color:#7D6608;border-left:3px solid var(--yellow)}
+.legend{display:flex;gap:16px;padding:12px 0;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--g700)}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-overlay.active{display:flex}
+.modal{background:var(--white);border-radius:12px;max-width:850px;width:95%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--g200);display:flex;align-items:flex-start;justify-content:space-between}
+.modal-header .event-type-tag{padding:4px 12px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase}
+.close-btn{border:none;background:var(--g100);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.close-btn:hover{background:var(--g300)}
+.modal-body{padding:20px 24px}
+.modal-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.modal-meta .meta-label{font-size:11px;text-transform:uppercase;color:var(--g500);font-weight:600}
+.modal-meta .meta-value{font-size:14px;font-weight:600;margin-top:2px}
+.att-summary{display:flex;gap:16px;margin-bottom:16px;padding:12px;background:var(--g50);border-radius:8px}
+.att-summary .att-item{text-align:center;flex:1}
+.att-summary .att-item .att-num{font-size:24px;font-weight:700}
+.att-summary .att-item .att-label{font-size:11px;color:var(--g500);text-transform:uppercase}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:.15s}
+.btn-primary{background:var(--blue);color:var(--white)}.btn-primary:hover{background:#2980B9}
+.btn-primary:disabled{background:var(--g300);cursor:not-allowed}
+.btn-success{background:var(--green);color:var(--white)}.btn-success:hover{background:#1E8449}
+.btn-outline{background:var(--white);color:var(--navy);border:1px solid var(--g300)}.btn-outline:hover{background:var(--g100)}
+.btn-danger{background:var(--red);color:var(--white)}.btn-danger:hover{background:#C0392B}
+.btn-sm{padding:6px 14px;font-size:12px}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--g300);border-radius:12px;padding:48px 32px;text-align:center;cursor:pointer;transition:.2s;background:var(--g50)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--blue);background:var(--blue-light)}
+.upload-zone .upload-icon{font-size:48px;margin-bottom:12px;color:var(--g500)}
+.upload-zone.dragover .upload-icon{color:var(--blue)}
+.upload-zone h3{font-size:16px;margin-bottom:6px}
+.upload-zone p{font-size:13px;color:var(--g500)}
+.upload-zone input[type="file"]{display:none}
+.upload-steps{display:flex;gap:0;margin-bottom:28px;position:relative}
+.upload-step{flex:1;text-align:center;position:relative;padding:16px 8px}
+.upload-step::after{content:'';position:absolute;top:28px;right:-50%;width:100%;height:3px;background:var(--g200);z-index:0}
+.upload-step:last-child::after{display:none}
+.upload-step.active::after{background:var(--blue)}
+.upload-step.done::after{background:var(--green)}
+.upload-step .step-num{width:36px;height:36px;border-radius:50%;background:var(--g200);color:var(--g500);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;position:relative;z-index:1;margin-bottom:8px}
+.upload-step.active .step-num{background:var(--blue);color:var(--white)}
+.upload-step.done .step-num{background:var(--green);color:var(--white)}
+.upload-step .step-label{font-size:12px;font-weight:600;color:var(--g500)}
+.upload-step.active .step-label{color:var(--blue)}
+.upload-step.done .step-label{color:var(--green)}
+.validation-card{border:1px solid var(--g200);border-radius:8px;padding:16px;margin-bottom:12px}
+.validation-card.success{border-color:var(--green);background:var(--green-light)}
+.validation-card.error{border-color:var(--red);background:var(--red-light)}
+.validation-card.warning{border-color:var(--orange);background:var(--orange-light)}
+.validation-card .val-header{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:6px}
+.validation-card .val-detail{font-size:13px;color:var(--g700)}
+.file-info{display:flex;align-items:center;gap:14px;padding:16px;background:var(--blue-light);border-radius:8px;margin-bottom:20px}
+.file-info .file-icon{width:44px;height:44px;background:var(--blue);color:var(--white);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.file-info .file-details{flex:1}
+.file-info .file-details .file-name{font-weight:700;font-size:14px}
+.file-info .file-details .file-meta{font-size:12px;color:var(--g500)}
+.upload-preview-table{max-height:300px;overflow-y:auto;border:1px solid var(--g200);border-radius:8px}
+.upload-preview-table table{margin:0}
+.section-title{font-size:14px;font-weight:700;color:var(--g700);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.notif-log-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--g200)}
+.notif-log-item:last-child{border-bottom:none}
+.notif-log-item .notif-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.notif-log-item .notif-icon.sent{background:var(--green-light);color:var(--green)}
+.notif-log-item .notif-text{flex:1}
+.notif-log-item .notif-text .notif-title{font-weight:600;font-size:13px}
+.notif-log-item .notif-text .notif-sub{font-size:12px;color:var(--g500)}
+.notif-log-item .notif-time{font-size:11px;color:var(--g500);white-space:nowrap}
+
+/* USER MANAGEMENT */
+.user-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--g200)}
+.user-row:last-child{border-bottom:none}
+.user-row .u-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--white);flex-shrink:0}
+.user-row .u-info{flex:1}
+.user-row .u-info .u-name{font-weight:600;font-size:14px}
+.user-row .u-info .u-email{font-size:12px;color:var(--g500)}
+.user-row .u-role select{padding:6px 12px;border:1px solid var(--g300);border-radius:6px;font-size:12px;font-weight:600;background:var(--white);cursor:pointer}
+.add-user-row{display:flex;gap:8px;margin-bottom:24px}
+.add-user-row input{flex:1;padding:10px 14px;border:1.5px solid var(--g300);border-radius:8px;font-size:14px;outline:none}
+.add-user-row input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(52,152,219,.15)}
+.add-user-row select{padding:10px 12px;border:1.5px solid var(--g300);border-radius:8px;font-size:13px;background:var(--white);min-width:110px}
+
+/* FP SELECTOR */
+.fp-selector{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:12px 16px;background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow)}
+.fp-selector label{font-weight:700;font-size:14px;white-space:nowrap}
+.fp-selector select{flex:1;max-width:300px;padding:7px 12px;border:1px solid var(--g300);border-radius:6px;font-size:13px;background:var(--white)}
+
+/* RESPONSIVE */
+@media(max-width:900px){.grid-2{grid-template-columns:1fr}.stats-row{grid-template-columns:repeat(2,1fr)}.topnav .nav-tabs{display:none}}
+@media(max-width:600px){.stats-row{grid-template-columns:1fr}.topnav{padding:0 12px}.container{padding:12px}}
+</style>
+</head>
+<body>
+
+<!-- ═══════ LOGIN SCREEN ═══════ -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <div class="login-card-header">
+      <div class="logo"><span>talabat</span> Fleet Partner Portal</div>
+      <div class="sub">Company Admin Dashboard</div>
+    </div>
+    <div class="login-card-body">
+      <div id="login-main">
+        <h2>Admin Login</h2>
+        <p class="desc">Sign in with your talabat Google account to access the admin dashboard. Only authorised users can access this portal.</p>
+        <button class="login-btn google" onclick="googleSSOLogin()">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Sign in with Google (talabat)
+        </button>
+        <div class="login-loading" id="login-loading"><div class="spinner"></div><span>Authenticating via Google Workspace...</span></div>
+      </div>
+      <div class="access-denied" id="access-denied">
+        <div class="icon">&#128683;</div>
+        <h3>Access Denied</h3>
+        <p>You don't have permission to access the Admin Dashboard.<br>Contact <strong>devi.vijayan@talabat.com</strong> to request access.</p>
+        <button class="retry-btn" onclick="resetLogin()">Try Another Account</button>
+      </div>
+    </div>
+    <div class="login-footer">
+      Fleet Partner? Use the <a href="fp_portal_3pl.html">3PL Partner Portal</a> instead.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TOP NAV ═══════ -->
+<div class="topnav">
+  <div class="logo"><span>talabat</span> Admin Portal</div>
+  <div class="nav-tabs" id="nav-tabs">
+    <button class="active" onclick="switchView('dashboard',this)">Dashboard</button>
+    <button onclick="switchView('drilldown',this)">3PL Drill-Down</button>
+    <button onclick="switchView('upload',this)" id="tab-upload">Bulk Upload</button>
+    <button onclick="switchView('users',this)" id="tab-users">User Management</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="live-badge"><div class="dot"></div> LIVE</div>
+    <div class="user-info">
+      <span class="role-badge" id="nav-role" style="background:var(--to);color:var(--white)">OWNER</span>
+      <span id="nav-name">Admin</span>
+      <div class="avatar" id="nav-avatar">DV</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- VIEW 1: ADMIN DASHBOARD                -->
+<!-- ═══════════════════════════════════════ -->
+<div class="view active" id="view-dashboard">
+  <div class="container">
+    <div class="stats-row">
+      <div class="stat-card green">
+        <div class="label">Fleet-wide Attendance %</div>
+        <div class="value">82%</div>
+        <div class="trend up">+1.8% vs last month</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Events (May)</div>
+        <div class="value" id="admin-total-events">34</div>
+        <div class="trend">12 completed, 22 upcoming</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="label">Active 3PL Partners</div>
+        <div class="value">5</div>
+        <div class="trend">Across 3 cities</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">Total No-Shows</div>
+        <div class="value">89</div>
+        <div class="trend down">+12 vs April</div>
+      </div>
+    </div>
+
+    <!-- 3PL Ranking Table -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>3PL Attendance Performance — All Partners</h3>
+        <div class="filters">
+          <select><option>May 2026</option><option>April 2026</option><option>March 2026</option></select>
+          <select><option value="all">All Cities</option><option>Dubai</option><option>Abu Dhabi</option><option>Sharjah</option></select>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Rank</th><th>Fleet Partner</th><th>City</th><th>Events</th><th>Riders</th><th>Attended</th><th>Absent</th><th>Attendance %</th><th>MoM</th><th>Action</th></tr></thead>
+          <tbody id="ranking-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header"><h3>MoM Attendance Trend — All 3PLs</h3></div>
+        <div class="panel-body"><div class="chart-container"><canvas id="admin-mom-chart"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>Weekly Attendance — Current Month</h3></div>
+        <div class="panel-body"><div class="chart-container"><canvas id="admin-weekly-chart"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header"><h3>Attendance by Event Type</h3></div>
+        <div class="panel-body"><div class="chart-container"><canvas id="admin-type-chart"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>Attendance by City</h3></div>
+        <div class="panel-body"><div class="chart-container"><canvas id="admin-city-chart"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- Repeat No-Shows -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Repeat No-Shows — Riders Missing 2+ Events</h3>
+        <div class="filters"><select><option>All 3PLs</option><option>ABC Fleet</option><option>XYZ Logistics</option><option>Speed Delivery</option><option>Emarat Fleet</option><option>DuPay Riders</option></select></div>
+      </div>
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Rider ID</th><th>Rider Name</th><th>Fleet Partner</th><th>City</th><th>Scheduled</th><th>Attended</th><th>Missed</th><th>Att %</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>101892</td><td>Khaled M.</td><td>Emarat Fleet</td><td>Dubai</td><td>5</td><td>1</td><td>4</td><td><span class="pct-label" style="color:var(--red);font-weight:700">20%</span></td><td><span class="status-badge absent">Flagged</span></td></tr>
+            <tr><td>100934</td><td>Omar A.</td><td>XYZ Logistics</td><td>Sharjah</td><td>4</td><td>1</td><td>3</td><td><span class="pct-label" style="color:var(--red);font-weight:700">25%</span></td><td><span class="status-badge absent">Flagged</span></td></tr>
+            <tr><td>102445</td><td>Farhan R.</td><td>Emarat Fleet</td><td>Sharjah</td><td>4</td><td>1</td><td>3</td><td><span class="pct-label" style="color:var(--red);font-weight:700">25%</span></td><td><span class="status-badge absent">Flagged</span></td></tr>
+            <tr><td>100378</td><td>Bilal S.</td><td>XYZ Logistics</td><td>Dubai</td><td>3</td><td>1</td><td>2</td><td><span class="pct-label" style="color:var(--orange);font-weight:700">33%</span></td><td><span class="status-badge" style="background:var(--orange-light);color:var(--orange)">At Risk</span></td></tr>
+            <tr><td>101207</td><td>Saeed K.</td><td>Emarat Fleet</td><td>Dubai</td><td>3</td><td>1</td><td>2</td><td><span class="pct-label" style="color:var(--orange);font-weight:700">33%</span></td><td><span class="status-badge" style="background:var(--orange-light);color:var(--orange)">At Risk</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- VIEW 2: 3PL DRILL-DOWN                 -->
+<!-- ═══════════════════════════════════════ -->
+<div class="view" id="view-drilldown">
+  <div class="container">
+    <div class="fp-selector">
+      <label>View 3PL Partner:</label>
+      <select id="fp-select" onchange="loadDrillDown()">
+        <option value="abc">ABC Fleet</option>
+        <option value="xyz">XYZ Logistics</option>
+        <option value="speed">Speed Delivery</option>
+        <option value="emarat">Emarat Fleet</option>
+        <option value="dupay">DuPay Riders</option>
+        <option value="devi">Devi Test Fleet</option>
+      </select>
+      <label style="margin-left:16px">City:</label>
+      <select><option value="all">All Cities</option><option>Dubai</option><option>Abu Dhabi</option><option>Sharjah</option></select>
+    </div>
+
+    <div class="stats-row" id="dd-stats">
+      <div class="stat-card green"><div class="label">Overall Attendance %</div><div class="value" id="dd-att">87%</div><div class="trend up" id="dd-trend">+3.2% vs last month</div></div>
+      <div class="stat-card"><div class="label">Events This Month</div><div class="value" id="dd-events">8</div><div class="trend">Scheduled events</div></div>
+      <div class="stat-card orange"><div class="label">Riders Scheduled</div><div class="value" id="dd-riders">142</div><div class="trend">Across all events</div></div>
+      <div class="stat-card red"><div class="label">No-Shows</div><div class="value" id="dd-noshows">18</div><div class="trend" id="dd-noshows-trend">This month</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Attendance Trend</h3>
+        <div class="filters"><select id="dd-trend-range" onchange="loadDrillDown()"><option value="weekly">Weekly</option><option value="monthly">Monthly (MoM)</option></select></div>
+      </div>
+      <div class="panel-body"><div class="chart-container"><canvas id="dd-trend-chart"></canvas></div></div>
+    </div>
+
+    <!-- Calendar -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Event Calendar</h3>
+        <div class="calendar-nav">
+          <button onclick="changeDDMonth(-1)">&larr; Prev</button>
+          <div class="month-label" id="dd-month-label">May 2026</div>
+          <button onclick="changeDDMonth(1)">Next &rarr;</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Training</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Recognition</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div> Workshop</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Mandatory</div>
+        </div>
+        <div class="calendar-grid" id="dd-calendar"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Events — Rider Allocation</h3></div>
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Date</th><th>Event</th><th>Type</th><th>Time</th><th>Location</th><th>Riders</th><th>Attendance</th><th>Action</th></tr></thead>
+          <tbody id="dd-events-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- VIEW 3: BULK UPLOAD (Owner only)       -->
+<!-- ═══════════════════════════════════════ -->
+<div class="view" id="view-upload">
+  <div class="container">
+    <div class="upload-steps" id="upload-steps">
+      <div class="upload-step active" id="step-1"><div class="step-num">1</div><div class="step-label">Upload File</div></div>
+      <div class="upload-step" id="step-2"><div class="step-num">2</div><div class="step-label">Validate & Preview</div></div>
+      <div class="upload-step" id="step-3"><div class="step-num">3</div><div class="step-label">Confirm & Publish</div></div>
+      <div class="upload-step" id="step-4"><div class="step-num">4</div><div class="step-label">Notify 3PLs</div></div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="upload-step-1">
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="panel">
+          <div class="panel-header"><h3>Upload Event & Rider File</h3><button class="btn btn-outline btn-sm" onclick="downloadTemplate()">Download Template</button></div>
+          <div class="panel-body">
+            <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+                 ondragover="event.preventDefault();this.classList.add('dragover')"
+                 ondragleave="this.classList.remove('dragover')"
+                 ondrop="event.preventDefault();this.classList.remove('dragover');handleFileDrop(event)">
+              <div class="upload-icon">&#128196;</div>
+              <h3>Drag & drop your file here</h3>
+              <p>or click to browse — supports .xlsx, .csv</p>
+              <p style="margin-top:8px;font-size:12px;color:var(--g500)">Max file size: 5 MB</p>
+              <input type="file" id="file-input" accept=".xlsx,.csv" onchange="handleFileSelect(event)">
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h3>Mandatory Fields</h3></div>
+          <div class="panel-body" style="padding:0">
+            <table>
+              <thead><tr><th>Field</th><th>Format</th><th>Required</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Event ID</strong></td><td>EVT-YYYY-MM-DD-##</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Event Date</strong></td><td>YYYY-MM-DD</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Start Time</strong></td><td>HH:MM AM/PM</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>End Time</strong></td><td>HH:MM AM/PM</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Event Type</strong></td><td>Training / Workshop / Recognition / Mandatory</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Event Name</strong></td><td>Free text</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Location</strong></td><td>Free text</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>City</strong></td><td>Dubai / Abu Dhabi / Sharjah</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Fleet Partner Name</strong></td><td>Registered FP name</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Rider ID</strong></td><td>Numeric</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Rider Name</strong></td><td>Free text</td><td><span style="color:var(--red);font-weight:700">Yes</span></td></tr>
+                <tr><td><strong>Attendance Status</strong></td><td>Pending / Attended / Absent</td><td>No (defaults to Pending)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="upload-step-2" style="display:none">
+      <div class="file-info">
+        <div class="file-icon">&#128196;</div>
+        <div class="file-details">
+          <div class="file-name" id="uploaded-file-name">file.xlsx</div>
+          <div class="file-meta" id="uploaded-file-meta">—</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetUpload()">Change File</button>
+      </div>
+      <div class="section-title">Validation Results</div>
+      <div id="validation-results"></div>
+      <div class="section-title" style="margin-top:24px">Data Preview</div>
+      <div class="upload-preview-table"><table><thead><tr><th>Event ID</th><th>Date</th><th>Time</th><th>Type</th><th>Event Name</th><th>Location</th><th>City</th><th>FP Name</th><th>Rider ID</th><th>Rider Name</th><th>Status</th></tr></thead><tbody id="preview-tbody"></tbody></table></div>
+      <div style="display:flex;gap:12px;margin-top:20px;justify-content:flex-end"><button class="btn btn-outline" onclick="goToStep(1)">Back</button><button class="btn btn-primary" onclick="goToStep(3)">Proceed to Publish</button></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="upload-step-3" style="display:none">
+      <div class="panel">
+        <div class="panel-header"><h3>Confirm Upload & Publish to Portal</h3></div>
+        <div class="panel-body" style="text-align:center;padding:20px">
+          <div style="font-size:48px;margin-bottom:16px">&#128640;</div>
+          <h2 id="publish-heading" style="margin-bottom:12px">Ready to publish</h2>
+          <p style="color:var(--g500);max-width:500px;margin:0 auto 24px">This will add the events to the portal calendar and make them visible to the respective fleet partners. Each 3PL will be notified about their assigned events and riders.</p>
+          <div id="publish-summary" style="display:inline-grid;grid-template-columns:1fr 1fr 1fr;gap:24px;text-align:center;margin-bottom:32px">
+            <div><div style="font-size:28px;font-weight:700;color:var(--blue)">0</div><div style="font-size:12px;color:var(--g500);text-transform:uppercase;font-weight:600">Events</div></div>
+            <div><div style="font-size:28px;font-weight:700;color:var(--green)">0</div><div style="font-size:12px;color:var(--g500);text-transform:uppercase;font-weight:600">Riders</div></div>
+            <div><div style="font-size:28px;font-weight:700;color:var(--orange)">0</div><div style="font-size:12px;color:var(--g500);text-transform:uppercase;font-weight:600">3PLs</div></div>
+          </div>
+          <div class="section-title" style="justify-content:center">Events to be published</div>
+          <div style="max-width:700px;margin:0 auto"><table><thead><tr><th>Event ID</th><th>Event Name</th><th>Date</th><th>Type</th><th>FPs</th><th>Riders</th></tr></thead><tbody id="publish-events-tbody"></tbody></table></div>
+          <div style="margin-top:20px"><label style="display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;cursor:pointer"><input type="checkbox" id="notify-checkbox" checked style="width:16px;height:16px"> Send email notification to fleet partners via Gmail</label></div>
+          <div style="display:flex;gap:12px;margin-top:24px;justify-content:center"><button class="btn btn-outline" onclick="goToStep(2)">Back</button><button class="btn btn-success" id="publish-btn" onclick="publishUpload()">Publish to Portal & Notify 3PLs</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div id="upload-step-4" style="display:none">
+      <div class="stats-row">
+        <div class="stat-card green"><div class="label">Upload Status</div><div class="value" style="font-size:22px;color:var(--green)">Published</div><div class="trend">Events added to portal</div></div>
+        <div class="stat-card"><div class="label">Riders Allocated</div><div class="value" id="pub-riders">0</div><div class="trend">Across events</div></div>
+        <div class="stat-card orange"><div class="label">3PLs Notified</div><div class="value" id="notif-count">0 / 0</div><div class="trend up" id="notif-status">All notifications sent</div></div>
+        <div class="stat-card"><div class="label">Published At</div><div class="value" style="font-size:18px" id="publish-time">—</div><div class="trend" id="publish-by">—</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>Notification Log — 3PL Partners</h3></div>
+        <div class="panel-body" style="padding:0"><div id="notif-log"></div></div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:8px">
+        <button class="btn btn-primary" onclick="resetUpload()">Upload Another File</button>
+        <button class="btn btn-outline" onclick="switchView('dashboard',document.querySelector('.nav-tabs button'))">Back to Dashboard</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- VIEW 4: USER MANAGEMENT (Owner only)   -->
+<!-- ═══════════════════════════════════════ -->
+<div class="view" id="view-users">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-header"><h3>Admin Access — User Management</h3><span style="font-size:12px;color:var(--g500)">Only Owners can manage users</span></div>
+      <div class="panel-body">
+        <div class="add-user-row">
+          <input type="email" id="add-user-email" placeholder="Add user — enter @talabat.com email">
+          <select id="add-user-role"><option value="viewer">Viewer</option><option value="owner">Owner</option></select>
+          <button class="btn btn-primary btn-sm" onclick="addUser()">Add User</button>
+        </div>
+        <div id="users-list"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h3>Role Permissions</h3></div>
+      <div class="panel-body" style="padding:0">
+        <table>
+          <thead><tr><th>Feature</th><th>Owner</th><th>Viewer</th></tr></thead>
+          <tbody>
+            <tr><td>View admin dashboard & charts</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--green);font-weight:700">&#10003;</td></tr>
+            <tr><td>View 3PL attendance rankings</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--green);font-weight:700">&#10003;</td></tr>
+            <tr><td>Drill-down into individual 3PL</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--green);font-weight:700">&#10003;</td></tr>
+            <tr><td>View no-show reports</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--green);font-weight:700">&#10003;</td></tr>
+            <tr><td>Bulk upload events & riders</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--red);font-weight:700">&#10007;</td></tr>
+            <tr><td>Send email notifications to 3PLs</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--red);font-weight:700">&#10007;</td></tr>
+            <tr><td>Add / remove admin users</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--red);font-weight:700">&#10007;</td></tr>
+            <tr><td>Change user roles</td><td style="color:var(--green);font-weight:700">&#10003;</td><td style="color:var(--red);font-weight:700">&#10007;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ EVENT MODAL ═══════ -->
+<div class="modal-overlay" id="event-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div id="m-tag" class="event-type-tag" style="background:var(--blue-light);color:#1A5276;margin-bottom:8px;display:inline-block">TRAINING</div>
+        <h2 id="m-title" style="font-size:18px">Event</h2>
+      </div>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta">
+        <div><div class="meta-label">Event ID</div><div class="meta-value" id="m-id"></div></div>
+        <div><div class="meta-label">Date</div><div class="meta-value" id="m-date"></div></div>
+        <div><div class="meta-label">Time</div><div class="meta-value" id="m-time"></div></div>
+        <div><div class="meta-label">Location</div><div class="meta-value" id="m-loc"></div></div>
+        <div><div class="meta-label">City</div><div class="meta-value" id="m-city"></div></div>
+        <div><div class="meta-label">Fleet Partner</div><div class="meta-value" id="m-fp"></div></div>
+      </div>
+      <div class="att-summary">
+        <div class="att-item"><div class="att-num" style="color:var(--g900)" id="m-total">0</div><div class="att-label">Total</div></div>
+        <div class="att-item"><div class="att-num" style="color:var(--green)" id="m-attended">0</div><div class="att-label">Attended</div></div>
+        <div class="att-item"><div class="att-num" style="color:var(--red)" id="m-absent">0</div><div class="att-label">Absent</div></div>
+        <div class="att-item"><div class="att-num" style="color:var(--g500)" id="m-pending">0</div><div class="att-label">Pending</div></div>
+      </div>
+      <table><thead><tr><th>Rider ID</th><th>Rider Name</th><th>Fleet Partner</th><th>Slot Time</th><th>Status</th></tr></thead><tbody id="m-riders"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const FP_DATA = {
+  devi:{name:"Devi Test Fleet",attPct:0,trend:"—",events:0,riders:0,noshows:0,city:"Dubai",weeklyAtt:[0,0,0,0,0,0,0,0],monthlyAtt:[0,0,0,0,0]},
+  abc:{name:"ABC Fleet",attPct:87,trend:"+3.2%",events:8,riders:142,noshows:18,city:"Dubai",weeklyAtt:[82,84,88,90,86,89,87,91],monthlyAtt:[78,80,82,84,87]},
+  xyz:{name:"XYZ Logistics",attPct:75,trend:"-2.3%",events:6,riders:110,noshows:27,city:"Sharjah, Dubai",weeklyAtt:[78,76,74,73,75,72,77,75],monthlyAtt:[82,80,78,77,75]},
+  speed:{name:"Speed Delivery",attPct:85,trend:"+1.1%",events:10,riders:198,noshows:30,city:"Dubai, Abu Dhabi",weeklyAtt:[83,84,86,85,87,84,86,85],monthlyAtt:[80,82,83,84,85]},
+  emarat:{name:"Emarat Fleet",attPct:66,trend:"-4.1%",events:5,riders:95,noshows:32,city:"Dubai, Sharjah",weeklyAtt:[72,70,68,65,64,66,63,66],monthlyAtt:[75,73,72,70,66]},
+  dupay:{name:"DuPay Riders",attPct:82,trend:"+0.5%",events:5,riders:87,noshows:16,city:"Abu Dhabi",weeklyAtt:[80,81,82,83,82,81,84,82],monthlyAtt:[79,80,81,82,82]}
+};
+
+const FP_ACCOUNTS = {
+  'devi.vijayan@talabat.com':{fp:'devi',name:'Devi Test Fleet',initials:'DV',email:'devi.vijayan@talabat.com'},
+  'fp.abc.dxb@talabat.com':{fp:'abc',name:'ABC Fleet',initials:'AF',email:'fp.abc.dxb@talabat.com'},
+  'fp.xyz.shj@talabat.com':{fp:'xyz',name:'XYZ Logistics',initials:'XL',email:'fp.xyz.shj@talabat.com'},
+  'fp.speed.dxb@talabat.com':{fp:'speed',name:'Speed Delivery',initials:'SD',email:'fp.speed.dxb@talabat.com'},
+  'fp.emarat.dxb@talabat.com':{fp:'emarat',name:'Emarat Fleet',initials:'EF',email:'fp.emarat.dxb@talabat.com'},
+  'fp.dupay.auh@talabat.com':{fp:'dupay',name:'DuPay Riders',initials:'DR',email:'fp.dupay.auh@talabat.com'},
+};
+
+const EVENTS = [
+  {id:"EVT-2026-05-04-01",date:"2026-05-04",day:4,month:4,year:2026,name:"Safety Champions Recognition",type:"recognition",time:"5:00 PM – 7:30 PM",location:"City Walk, B06",city:"Dubai",fpName:"ABC Fleet",riders:15,attended:13,absent:2,pending:0,riderList:[]},
+  {id:"EVT-2026-05-06-01",date:"2026-05-06",day:6,month:4,year:2026,name:"First Aid Training (Batch 1)",type:"training",time:"10:00 AM – 12:00 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"ABC Fleet",riders:20,attended:17,absent:3,pending:0,riderList:[]},
+  {id:"EVT-2026-05-08-01",date:"2026-05-08",day:8,month:4,year:2026,name:"Safety Intervention Workshop",type:"workshop",time:"2:00 PM – 3:30 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"ABC Fleet, Speed Delivery",riders:18,attended:14,absent:4,pending:0,riderList:[]},
+  {id:"EVT-2026-05-11-01",date:"2026-05-11",day:11,month:4,year:2026,name:"Road Safety Awareness",type:"workshop",time:"11:00 AM – 12:30 PM",location:"HEC, Mussafah",city:"Abu Dhabi",fpName:"Speed Delivery, DuPay Riders",riders:12,attended:10,absent:2,pending:0,riderList:[]},
+  {id:"EVT-2026-05-13-01",date:"2026-05-13",day:13,month:4,year:2026,name:"First Aid Training (Batch 2)",type:"training",time:"10:00 AM – 12:00 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"Speed Delivery, Emarat Fleet",riders:22,attended:18,absent:2,pending:2,riderList:[]},
+  {id:"EVT-2026-05-14-01",date:"2026-05-14",day:14,month:4,year:2026,name:"Mandatory Safety Briefing",type:"mandatory",time:"9:00 AM – 10:00 AM",location:"B06, City Walk",city:"Dubai",fpName:"ABC Fleet, Emarat Fleet",riders:30,attended:0,absent:0,pending:30,riderList:[]},
+  {id:"EVT-2026-05-18-01",date:"2026-05-18",day:18,month:4,year:2026,name:"Recognition Event – May",type:"recognition",time:"5:00 PM – 7:00 PM",location:"City Walk, B06",city:"Dubai",fpName:"ABC Fleet, XYZ Logistics",riders:10,attended:0,absent:0,pending:10,riderList:[]},
+  {id:"EVT-2026-05-20-01",date:"2026-05-20",day:20,month:4,year:2026,name:"First Aid Training (Batch 3)",type:"training",time:"10:00 AM – 12:00 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"Speed Delivery",riders:18,attended:0,absent:0,pending:18,riderList:[]},
+  {id:"EVT-2026-05-22-01",date:"2026-05-22",day:22,month:4,year:2026,name:"Defensive Driving Workshop",type:"workshop",time:"2:00 PM – 4:00 PM",location:"HEC, Mussafah",city:"Abu Dhabi",fpName:"DuPay Riders",riders:14,attended:0,absent:0,pending:14,riderList:[]},
+  {id:"EVT-2026-05-25-01",date:"2026-05-25",day:25,month:4,year:2026,name:"Vehicle Inspection Check",type:"mandatory",time:"8:00 AM – 5:00 PM",location:"All Hubs",city:"Dubai",fpName:"All",riders:45,attended:0,absent:0,pending:45,riderList:[]},
+  {id:"EVT-2026-05-27-01",date:"2026-05-27",day:27,month:4,year:2026,name:"Safety Intervention Workshop",type:"workshop",time:"2:00 PM – 3:30 PM",location:"HEC, Al Quoz",city:"Dubai",fpName:"XYZ Logistics, Emarat Fleet",riders:16,attended:0,absent:0,pending:16,riderList:[]},
+];
+
+const SAMPLE_RIDERS = [
+  {id:"100245",name:"Ahmed Ali",status:"attended",fp:"ABC Fleet"},
+  {id:"100678",name:"Rashid Khan",status:"attended",fp:"ABC Fleet"},
+  {id:"101020",name:"Naveed Iqbal",status:"absent",fp:"Speed Delivery"},
+  {id:"101245",name:"Muhammad S.",status:"attended",fp:"XYZ Logistics"},
+  {id:"100389",name:"Fahad Al-Rashidi",status:"attended",fp:"Emarat Fleet"},
+  {id:"100512",name:"Imran Malik",status:"pending",fp:"DuPay Riders"},
+  {id:"100890",name:"Tariq Hussain",status:"attended",fp:"ABC Fleet"},
+  {id:"101334",name:"Yousef Al-Mansoori",status:"attended",fp:"Speed Delivery"},
+  {id:"100456",name:"Adnan Sharif",status:"attended",fp:"XYZ Logistics"},
+  {id:"101567",name:"Bilal Abbas",status:"absent",fp:"Emarat Fleet"},
+  {id:"100723",name:"Hamza Noor",status:"attended",fp:"ABC Fleet"},
+  {id:"101890",name:"Salman Raza",status:"pending",fp:"DuPay Riders"},
+];
+
+// ══════════════════════════════════════════
+// ACCESS CONTROL
+// ══════════════════════════════════════════
+let adminUsers = [
+  {email:'devi.vijayan@talabat.com',name:'Devi Vijayan',initials:'DV',role:'owner',color:'#FF5A00'},
+];
+
+let currentUser = null;
+
+function googleSSOLogin() {
+  document.getElementById('login-main').querySelector('.login-btn').style.display = 'none';
+  document.getElementById('login-loading').classList.add('vis');
+  setTimeout(() => {
+    document.getElementById('login-loading').classList.remove('vis');
+    checkAccess('devi.vijayan@talabat.com');
+  }, 2000);
+}
+
+function checkAccess(email) {
+  const user = adminUsers.find(u => u.email === email);
+  if (!user) {
+    document.getElementById('login-main').style.display = 'none';
+    document.getElementById('access-denied').style.display = 'block';
+    return;
+  }
+  currentUser = user;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('nav-name').textContent = user.name;
+  document.getElementById('nav-avatar').textContent = user.initials;
+  const roleBadge = document.getElementById('nav-role');
+  roleBadge.textContent = user.role.toUpperCase();
+  roleBadge.style.background = user.role === 'owner' ? 'var(--to)' : 'var(--blue)';
+
+  if (user.role !== 'owner') {
+    document.getElementById('tab-upload').style.display = 'none';
+    document.getElementById('tab-users').style.display = 'none';
+  }
+  initApp();
+}
+
+function resetLogin() {
+  document.getElementById('access-denied').style.display = 'none';
+  document.getElementById('login-main').style.display = 'block';
+  document.getElementById('login-main').querySelector('.login-btn').style.display = '';
+}
+
+// ══════════════════════════════════════════
+// VIEW SWITCHING
+// ══════════════════════════════════════════
+function switchView(view, btn) {
+  if ((view === 'upload' || view === 'users') && currentUser && currentUser.role !== 'owner') {
+    showToast('Access denied — Owner role required', 'var(--red)');
+    return;
+  }
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (view === 'dashboard') initAdminCharts();
+  if (view === 'drilldown') loadDrillDown();
+}
+
+// ══════════════════════════════════════════
+// ADMIN DASHBOARD
+// ══════════════════════════════════════════
+let chartsMom=null,chartsWeekly=null,chartsType=null,chartsCity=null;
+
+function buildRankingTable() {
+  const tbody = document.getElementById('ranking-tbody');
+  tbody.innerHTML = '';
+  const fps = Object.entries(FP_DATA).filter(([k])=>k!=='devi').sort((a,b)=>b[1].attPct-a[1].attPct);
+  fps.forEach(([key, fp], i) => {
+    const cls = fp.attPct>=80?'high':fp.attPct>=60?'mid':'low';
+    const tc = fp.trend.startsWith('+')?'var(--green)':'var(--red)';
+    tbody.innerHTML += `<tr>
+      <td><strong>${i+1}</strong></td>
+      <td><strong>${fp.name}</strong></td>
+      <td>${fp.city}</td>
+      <td>${fp.events}</td>
+      <td>${fp.riders}</td>
+      <td>${Math.round(fp.riders*fp.attPct/100)}</td>
+      <td>${fp.noshows}</td>
+      <td><div class="pct-bar"><div class="bar"><div class="fill ${cls}" style="width:${fp.attPct}%"></div></div><span class="pct-label" style="color:${fp.attPct>=80?'var(--green)':fp.attPct>=60?'var(--orange)':'var(--red)'}">${fp.attPct}%</span></div></td>
+      <td style="color:${tc};font-weight:700">${fp.trend}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="drillDownTo('${key}')">View</button></td>
+    </tr>`;
+  });
+}
+
+function drillDownTo(fpKey) {
+  document.getElementById('fp-select').value = fpKey;
+  switchView('drilldown', document.querySelectorAll('.nav-tabs button')[1]);
+}
+
+function initAdminCharts() {
+  buildRankingTable();
+  if (chartsMom) return;
+
+  chartsMom = new Chart(document.getElementById('admin-mom-chart').getContext('2d'), {
+    type:'line',
+    data:{labels:['Jan','Feb','Mar','Apr','May'],datasets:[
+      {label:'ABC Fleet',data:[78,80,82,84,87],borderColor:'#3498DB',tension:.3,borderWidth:2.5,pointRadius:4},
+      {label:'XYZ Logistics',data:[82,80,78,77,75],borderColor:'#9B59B6',tension:.3,borderWidth:2.5,pointRadius:4},
+      {label:'Speed Delivery',data:[80,82,83,84,85],borderColor:'#27AE60',tension:.3,borderWidth:2.5,pointRadius:4},
+      {label:'Emarat Fleet',data:[75,73,72,70,66],borderColor:'#E74C3C',tension:.3,borderWidth:2.5,pointRadius:4},
+      {label:'DuPay Riders',data:[79,80,81,82,82],borderColor:'#F39C12',tension:.3,borderWidth:2.5,pointRadius:4},
+      {label:'Target',data:[85,85,85,85,85],borderColor:'#BDC3C7',borderDash:[5,3],borderWidth:1.5,pointRadius:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:12,font:{size:11}}}},scales:{y:{min:50,max:100,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  chartsWeekly = new Chart(document.getElementById('admin-weekly-chart').getContext('2d'), {
+    type:'bar',
+    data:{labels:['W1 May','W2 May','W3 May','W4 May'],datasets:[
+      {label:'ABC Fleet',data:[86,89,87,91],backgroundColor:'#3498DB'},
+      {label:'XYZ Logistics',data:[75,72,77,75],backgroundColor:'#9B59B6'},
+      {label:'Speed Delivery',data:[87,84,86,85],backgroundColor:'#27AE60'},
+      {label:'Emarat Fleet',data:[64,66,63,66],backgroundColor:'#E74C3C'},
+      {label:'DuPay Riders',data:[82,81,84,82],backgroundColor:'#F39C12'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:12,font:{size:11}}}},scales:{y:{min:50,max:100,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  chartsType = new Chart(document.getElementById('admin-type-chart').getContext('2d'), {
+    type:'doughnut',
+    data:{labels:['Training','Recognition','Workshop','Mandatory'],datasets:[{data:[88,92,78,72],backgroundColor:['#3498DB','#27AE60','#F39C12','#F1C40F'],borderWidth:3,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:16,font:{size:12}}},tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.raw+'% attendance'}}}}
+  });
+
+  chartsCity = new Chart(document.getElementById('admin-city-chart').getContext('2d'), {
+    type:'bar',
+    data:{labels:['Dubai','Abu Dhabi','Sharjah'],datasets:[{label:'Attendance %',data:[84,80,73],backgroundColor:['#3498DB','#27AE60','#F39C12'],borderRadius:6,barThickness:50},{label:'Target',data:[85,85,85],type:'line',borderColor:'#E74C3C',borderDash:[5,3],borderWidth:2,pointRadius:0,fill:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:12}}},scales:{y:{min:50,max:100,ticks:{callback:v=>v+'%'}}}}
+  });
+}
+
+// ══════════════════════════════════════════
+// 3PL DRILL-DOWN
+// ══════════════════════════════════════════
+let ddChart = null;
+let ddMonth = 4, ddYear = 2026;
+
+function loadDrillDown() {
+  const key = document.getElementById('fp-select').value;
+  const fp = FP_DATA[key];
+  document.getElementById('dd-att').textContent = fp.attPct ? fp.attPct+'%' : '—';
+  document.getElementById('dd-trend').textContent = fp.trend === '—' ? 'No data yet' : fp.trend+' vs last month';
+  document.getElementById('dd-trend').className = 'trend '+(fp.trend.startsWith('+')?'up':fp.trend.startsWith('-')?'down':'');
+  document.getElementById('dd-events').textContent = fp.events;
+  document.getElementById('dd-riders').textContent = fp.riders;
+  document.getElementById('dd-noshows').textContent = fp.noshows;
+
+  if (ddChart) ddChart.destroy();
+  const range = document.getElementById('dd-trend-range').value;
+  const labels = range === 'weekly' ? ['W1 Apr','W2 Apr','W3 Apr','W4 Apr','W1 May','W2 May','W3 May','W4 May'] : ['Jan','Feb','Mar','Apr','May'];
+  const data = range === 'weekly' ? fp.weeklyAtt : fp.monthlyAtt;
+  ddChart = new Chart(document.getElementById('dd-trend-chart').getContext('2d'), {
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:fp.name+' Attendance %',data:data,borderColor:'#3498DB',backgroundColor:'rgba(52,152,219,.1)',fill:true,tension:.3,borderWidth:3,pointRadius:5,pointBackgroundColor:'#3498DB'},
+      {label:'Target (85%)',data:Array(labels.length).fill(85),borderColor:'#E74C3C',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{usePointStyle:true,padding:20}}},scales:{y:{min:50,max:100,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  renderDDCalendar();
+  buildDDEventsTable();
+}
+
+function getDDEvents() {
+  const key = document.getElementById('fp-select').value;
+  const fpName = FP_DATA[key]?.name || '';
+  return EVENTS.filter(e => !e.fpName || e.fpName === 'All' || e.fpName.includes(fpName));
+}
+
+function buildDDEventsTable() {
+  const tbody = document.getElementById('dd-events-tbody');
+  tbody.innerHTML = '';
+  const evts = [...getDDEvents()].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const tc = {training:{bg:'var(--blue-light)',c:'#1A5276'},recognition:{bg:'var(--green-light)',c:'#1E8449'},workshop:{bg:'var(--orange-light)',c:'#935116'},mandatory:{bg:'var(--yellow-light)',c:'#7D6608'}};
+  evts.forEach(evt => {
+    const t = tc[evt.type]||tc.training;
+    const rc = evt.riderList?.length||evt.riders||0;
+    const att = evt.attended||0;
+    const pct = att>0?Math.round(att/rc*100):0;
+    const past = new Date(evt.date)<new Date()&&att>0;
+    const cls = pct>=80?'high':pct>=60?'mid':'low';
+    const se = JSON.stringify(evt).replace(/'/g,'&#39;');
+    tbody.innerHTML += `<tr${evt.uploaded?' style="background:var(--green-light)"':''}>
+      <td><strong>${fmtDate(evt.date)}</strong>${evt.uploaded?'<br><span style="font-size:10px;color:var(--green);font-weight:700">NEW</span>':''}</td>
+      <td>${evt.name}</td>
+      <td><span style="background:${t.bg};color:${t.c};padding:3px 10px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase">${evt.type}</span></td>
+      <td>${evt.time}</td>
+      <td>${evt.location}<br><span style="font-size:11px;color:var(--g500)">${evt.city}</span></td>
+      <td><strong>${rc}</strong></td>
+      <td>${past?`<div class="pct-bar"><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div><span class="pct-label">${pct}%</span></div>`:'<span class="status-badge pending">Upcoming</span>'}</td>
+      <td><button onclick='openModal(${se})' style="border:1px solid var(--blue);background:transparent;color:var(--blue);padding:5px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">View Riders</button></td></tr>`;
+  });
+}
+
+function renderDDCalendar() {
+  const g = document.getElementById('dd-calendar');
+  g.innerHTML = '';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => g.innerHTML += `<div class="day-header">${d}</div>`);
+  const fd = new Date(ddYear, ddMonth, 1).getDay();
+  const dim = new Date(ddYear, ddMonth+1, 0).getDate();
+  const pmd = new Date(ddYear, ddMonth, 0).getDate();
+  const today = new Date(), td = today.getDate(), tm = today.getMonth(), ty = today.getFullYear();
+  const mn = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('dd-month-label').textContent = mn[ddMonth]+' '+ddYear;
+  for (let i=fd-1;i>=0;i--) g.innerHTML += `<div class="day-cell other-month"><div class="day-num">${pmd-i}</div></div>`;
+  const myEvts = getDDEvents();
+  for (let d=1;d<=dim;d++) {
+    const isToday = d===td&&ddMonth===tm&&ddYear===ty;
+    const de = myEvts.filter(e=>{const em=e.month!==undefined?e.month:4;const ey=e.year!==undefined?e.year:2026;return e.day===d&&em===ddMonth&&ey===ddYear});
+    let eh='';de.forEach(evt=>{const se=JSON.stringify(evt).replace(/'/g,'&#39;');eh+=`<div class="event-chip ${evt.type}" onclick='openModal(${se})'>${evt.name.length>22?evt.name.substring(0,22)+'...':evt.name}</div>`});
+    g.innerHTML += `<div class="day-cell${isToday?' today':''}"><div class="day-num">${isToday?`<div style="background:var(--blue);color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px">${d}</div>`:d}</div>${eh}</div>`;
+  }
+  const rem = (7-(fd+dim)%7)%7;
+  for (let i=1;i<=rem;i++) g.innerHTML += `<div class="day-cell other-month"><div class="day-num">${i}</div></div>`;
+}
+
+function changeDDMonth(d) {ddMonth+=d;if(ddMonth>11){ddMonth=0;ddYear++}if(ddMonth<0){ddMonth=11;ddYear--}renderDDCalendar()}
+
+// ══════════════════════════════════════════
+// EVENT MODAL
+// ══════════════════════════════════════════
+function openModal(evt) {
+  document.getElementById('m-title').textContent = evt.name;
+  document.getElementById('m-id').textContent = evt.id;
+  document.getElementById('m-date').textContent = fmtDate(evt.date);
+  document.getElementById('m-time').textContent = evt.time;
+  document.getElementById('m-loc').textContent = evt.location;
+  document.getElementById('m-city').textContent = evt.city;
+  document.getElementById('m-fp').textContent = evt.fpName || '—';
+  const rc = evt.riderList?.length||evt.riders||0;
+  document.getElementById('m-total').textContent = rc;
+  document.getElementById('m-attended').textContent = evt.attended||0;
+  document.getElementById('m-absent').textContent = evt.absent||0;
+  document.getElementById('m-pending').textContent = evt.pending||rc;
+  const tc = {training:{bg:'var(--blue-light)',c:'#1A5276',l:'TRAINING'},recognition:{bg:'var(--green-light)',c:'#1E8449',l:'RECOGNITION'},workshop:{bg:'var(--orange-light)',c:'#935116',l:'WORKSHOP'},mandatory:{bg:'var(--yellow-light)',c:'#7D6608',l:'MANDATORY'}};
+  const t = tc[evt.type]||tc.training;
+  const tag = document.getElementById('m-tag');tag.textContent=t.l;tag.style.background=t.bg;tag.style.color=t.c;
+  const tbody = document.getElementById('m-riders');tbody.innerHTML='';
+  if (evt.riderList && evt.riderList.length > 0) {
+    evt.riderList.forEach(r => {
+      const st=(r.status||'pending').toLowerCase();
+      tbody.innerHTML+=`<tr><td>${r.id}</td><td>${r.name}</td><td>${r.fp||evt.fpName||'—'}</td><td>${r.slot||evt.time.split('–')[0].trim()}</td><td><span class="status-badge ${st}">${st.charAt(0).toUpperCase()+st.slice(1)}</span></td></tr>`;
+    });
+  } else {
+    const count = Math.min(typeof evt.riders==='number'?evt.riders:0, SAMPLE_RIDERS.length);
+    for (let i=0;i<count;i++) {
+      const r=SAMPLE_RIDERS[i];let st=r.status;if(evt.pending===evt.riders)st='pending';
+      tbody.innerHTML+=`<tr><td>${r.id}</td><td>${r.name}</td><td>${r.fp}</td><td>${evt.time.split('–')[0].trim()}</td><td><span class="status-badge ${st}">${st.charAt(0).toUpperCase()+st.slice(1)}</span></td></tr>`;
+    }
+  }
+  document.getElementById('event-modal').classList.add('active');
+}
+function closeModal(){document.getElementById('event-modal').classList.remove('active')}
+function fmtDate(s){return new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+
+// ══════════════════════════════════════════
+// USER MANAGEMENT
+// ══════════════════════════════════════════
+function renderUsers() {
+  const list = document.getElementById('users-list');
+  list.innerHTML = '';
+  const colors = ['#FF5A00','#3498DB','#27AE60','#9B59B6','#E74C3C','#F39C12','#1ABC9C'];
+  adminUsers.forEach((u, i) => {
+    const isMe = currentUser && u.email === currentUser.email;
+    const isSelf = isMe;
+    list.innerHTML += `<div class="user-row">
+      <div class="u-avatar" style="background:${u.color||colors[i%colors.length]}">${u.initials}</div>
+      <div class="u-info">
+        <div class="u-name">${u.name}${isMe?' <span class="role-badge" style="background:var(--blue-light);color:var(--blue);margin-left:6px">You</span>':''}</div>
+        <div class="u-email">${u.email}</div>
+      </div>
+      <div class="u-role">
+        ${isSelf
+          ? `<span class="role-badge" style="background:var(--navy);color:var(--white)">${u.role.toUpperCase()}</span>`
+          : `<select onchange="changeUserRole('${u.email}',this.value)">
+              <option value="owner"${u.role==='owner'?' selected':''}>Owner</option>
+              <option value="viewer"${u.role==='viewer'?' selected':''}>Viewer</option>
+              <option value="remove" style="color:var(--red)">Remove access</option>
+            </select>`
+        }
+      </div>
+    </div>`;
+  });
+}
+
+function addUser() {
+  const emailInput = document.getElementById('add-user-email');
+  const roleInput = document.getElementById('add-user-role');
+  const email = emailInput.value.trim().toLowerCase();
+  if (!email || !email.endsWith('@talabat.com')) {
+    emailInput.style.borderColor = 'var(--red)';
+    showToast('Please enter a valid @talabat.com email', 'var(--red)');
+    return;
+  }
+  if (adminUsers.find(u => u.email === email)) {
+    showToast('User already has access', 'var(--orange)');
+    return;
+  }
+  const name = email.split('@')[0].split('.').map(w => w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  const initials = name.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+  const colors = ['#3498DB','#27AE60','#9B59B6','#E74C3C','#F39C12','#1ABC9C'];
+  adminUsers.push({email, name, initials, role: roleInput.value, color: colors[adminUsers.length % colors.length]});
+  emailInput.value = '';
+  emailInput.style.borderColor = '';
+  renderUsers();
+  showToast(`${name} added as ${roleInput.value.charAt(0).toUpperCase()+roleInput.value.slice(1)}`, 'var(--green)');
+}
+
+function changeUserRole(email, newRole) {
+  if (newRole === 'remove') {
+    adminUsers = adminUsers.filter(u => u.email !== email);
+    renderUsers();
+    showToast(`Access removed for ${email}`, 'var(--red)');
+    return;
+  }
+  const user = adminUsers.find(u => u.email === email);
+  if (user) {
+    user.role = newRole;
+    renderUsers();
+    showToast(`${user.name} is now ${newRole.charAt(0).toUpperCase()+newRole.slice(1)}`, 'var(--navy)');
+  }
+}
+
+// ══════════════════════════════════════════
+// BULK UPLOAD
+// ══════════════════════════════════════════
+let parsedRows=[], parsedEvents={}, parsedFPs=new Set();
+
+function handleFileSelect(e){const f=e.target.files[0];if(f)processFile(f)}
+function handleFileDrop(e){const f=e.dataTransfer.files[0];if(f)processFile(f)}
+
+function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext !== 'xlsx' && ext !== 'csv') { showToast('Please upload an .xlsx or .csv file','var(--red)'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data, {type:'array'});
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(sheet, {defval:''});
+
+    parsedRows=[];parsedEvents={};parsedFPs=new Set();
+
+    json.forEach(row => {
+      const eid = row['Event ID']||'';
+      const rawDate = row['Event Date']||'';
+      let dateStr = '';
+      if (typeof rawDate === 'number') {const d=XLSX.SSF.parse_date_code(rawDate);dateStr=`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}
+      else dateStr = String(rawDate).trim();
+      const startTime=String(row['Start Time']||'').trim();
+      const endTime=String(row['End Time']||'').trim();
+      const eventType=String(row['Event Type']||'').trim();
+      const eventName=String(row['Event / Session Name']||row['Event Name']||'').trim();
+      const location=String(row['Location']||'').trim();
+      const city=String(row['City']||'').trim();
+      const fpName=String(row['Fleet Partner Name']||'').trim();
+      const riderId=String(row['Rider ID']||'').trim();
+      const riderName=String(row['Rider Name']||'').trim();
+      const status=String(row['Attendance Status']||'Pending').trim();
+      const remarks=String(row['Remarks']||'').trim();
+      if (!eid||!dateStr) return;
+      parsedRows.push({eid,date:dateStr,startTime,endTime,eventType,eventName,location,city,fpName,riderId,riderName,status,remarks});
+      parsedFPs.add(fpName);
+      if (!parsedEvents[eid]) {
+        parsedEvents[eid]={id:eid,date:dateStr,name:eventName,
+          type:eventType.toLowerCase().replace('recognition event','recognition').replace('recognition / reward','recognition'),
+          time:startTime+' – '+endTime,location,city,riders:[],fps:new Set()};
+      }
+      parsedEvents[eid].riders.push({id:riderId,name:riderName,status,fp:fpName,slot:startTime,remarks});
+      parsedEvents[eid].fps.add(fpName);
+    });
+
+    const ec=Object.keys(parsedEvents).length,rc=parsedRows.length,fc=parsedFPs.size;
+    document.getElementById('uploaded-file-name').textContent=file.name;
+    document.getElementById('uploaded-file-meta').innerHTML=`${rc} rows &middot; ${ec} events &middot; ${fc} fleet partner(s) &middot; ${Math.round(file.size/1024)} KB`;
+    buildValidation(ec,rc,fc);
+    renderPreview();
+    updatePublishSummary(ec,rc,fc);
+    goToStep(2);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function buildValidation(ec,rc,fc) {
+  const c=document.getElementById('validation-results');let h='';
+  const missing=parsedRows.filter(r=>!r.eid||!r.date||!r.eventName||!r.riderId||!r.riderName||!r.fpName);
+  if (!missing.length) h+=`<div class="validation-card success"><div class="val-header"><span style="color:var(--green)">&#10003;</span> All mandatory fields present</div><div class="val-detail">All filled for ${rc} rows.</div></div>`;
+  else h+=`<div class="validation-card error"><div class="val-header"><span style="color:var(--red)">&#10007;</span> ${missing.length} rows have missing fields</div><div class="val-detail">Check rows with empty Event ID, Date, Name, Rider ID, or Rider Name.</div></div>`;
+  h+=`<div class="validation-card success"><div class="val-header"><span style="color:var(--green)">&#10003;</span> ${ec} unique events found</div><div class="val-detail">Event IDs: ${Object.keys(parsedEvents).join(', ')}</div></div>`;
+  h+=`<div class="validation-card success"><div class="val-header"><span style="color:var(--green)">&#10003;</span> Fleet partner(s) identified</div><div class="val-detail">${fc} partner(s): ${[...parsedFPs].join(', ')}</div></div>`;
+  const ids=parsedRows.map(r=>r.riderId);const dupes=[...new Set(ids.filter((id,i)=>ids.indexOf(id)!==i))];
+  if (dupes.length) h+=`<div class="validation-card warning"><div class="val-header"><span style="color:var(--orange)">&#9888;</span> ${dupes.length} rider(s) in multiple events</div><div class="val-detail">Rider IDs: ${dupes.join(', ')}</div></div>`;
+  c.innerHTML=h;
+}
+
+function renderPreview() {
+  const tbody=document.getElementById('preview-tbody');tbody.innerHTML='';
+  const ts={training:{bg:'var(--blue-light)',c:'#1A5276'},recognition:{bg:'var(--green-light)',c:'#1E8449'},workshop:{bg:'var(--orange-light)',c:'#935116'},mandatory:{bg:'var(--yellow-light)',c:'#7D6608'}};
+  parsedRows.slice(0,15).forEach(r=>{
+    const tk=r.eventType.toLowerCase().replace('recognition event','recognition');
+    const t=ts[tk]||ts.training;
+    tbody.innerHTML+=`<tr><td style="font-size:11px;font-weight:600">${r.eid}</td><td>${r.date}</td><td>${r.startTime}</td><td><span style="background:${t.bg};color:${t.c};padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">${r.eventType.toUpperCase()}</span></td><td>${r.eventName}</td><td>${r.location}</td><td>${r.city}</td><td><strong>${r.fpName}</strong></td><td>${r.riderId}</td><td>${r.riderName}</td><td><span class="status-badge pending">${r.status||'Pending'}</span></td></tr>`;
+  });
+  if (parsedRows.length>15) tbody.innerHTML+=`<tr><td colspan="11" style="text-align:center;color:var(--g500);font-style:italic;padding:12px">... and ${parsedRows.length-15} more rows</td></tr>`;
+}
+
+function updatePublishSummary(ec,rc,fc) {
+  document.getElementById('publish-heading').textContent=`Ready to publish ${ec} events`;
+  const nums=document.querySelectorAll('#publish-summary > div');
+  if (nums.length>=3){nums[0].querySelector('div:first-child').textContent=ec;nums[1].querySelector('div:first-child').textContent=rc;nums[2].querySelector('div:first-child').textContent=fc}
+  const tbody=document.getElementById('publish-events-tbody');tbody.innerHTML='';
+  const ts={training:{bg:'var(--blue-light)',c:'#1A5276'},recognition:{bg:'var(--green-light)',c:'#1E8449'},workshop:{bg:'var(--orange-light)',c:'#935116'},mandatory:{bg:'var(--yellow-light)',c:'#7D6608'}};
+  Object.values(parsedEvents).forEach(evt=>{
+    const t=ts[evt.type]||ts.training;
+    tbody.innerHTML+=`<tr><td>${evt.id}</td><td>${evt.name}</td><td>${fmtDate(evt.date)}</td><td><span style="background:${t.bg};color:${t.c};padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">${evt.type.toUpperCase()}</span></td><td>${[...evt.fps].join(', ')}</td><td>${evt.riders.length}</td></tr>`;
+  });
+}
+
+function goToStep(step) {
+  for (let i=1;i<=4;i++){
+    const el=document.getElementById('upload-step-'+i);if(el)el.style.display=i===step?'block':'none';
+    const s=document.getElementById('step-'+i);s.classList.remove('active','done');if(i<step)s.classList.add('done');if(i===step)s.classList.add('active');
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function publishUpload() {
+  const btn=document.getElementById('publish-btn');btn.disabled=true;btn.textContent='Publishing...';
+  setTimeout(()=>{
+    Object.values(parsedEvents).forEach(evt=>{
+      const dateObj=new Date(evt.date);
+      const existing=EVENTS.find(e=>e.id===evt.id);
+      if (!existing) {
+        EVENTS.push({id:evt.id,date:evt.date,day:dateObj.getDate(),month:dateObj.getMonth(),year:dateObj.getFullYear(),
+          name:evt.name,type:evt.type,time:evt.time,location:evt.location,city:evt.city,
+          riders:evt.riders.length,attended:0,absent:0,pending:evt.riders.length,
+          fpName:[...evt.fps].join(', '),riderList:evt.riders,uploaded:true});
+      }
+    });
+
+    parsedFPs.forEach(fpName=>{
+      const fpKey=Object.keys(FP_ACCOUNTS).find(k=>FP_ACCOUNTS[k].name===fpName);
+      const fpId=fpKey?FP_ACCOUNTS[fpKey].fp:null;
+      if (fpId&&FP_DATA[fpId]){
+        const fpEvts=Object.values(parsedEvents).filter(e=>e.fps.has(fpName));
+        const fpRiders=parsedRows.filter(r=>r.fpName===fpName);
+        FP_DATA[fpId].events+=fpEvts.length;
+        FP_DATA[fpId].riders+=fpRiders.length;
+      }
+    });
+
+    buildRankingTable();
+
+    const fpList=[...parsedFPs];
+    const notifLog=document.getElementById('notif-log');notifLog.innerHTML='';
+    fpList.forEach(fpName=>{
+      const fpEvts=Object.values(parsedEvents).filter(e=>e.fps.has(fpName));
+      const fpRiderCount=parsedRows.filter(r=>r.fpName===fpName).length;
+      const summary=fpEvts.map(e=>`${e.name} (${fmtDate(e.date)})`).join(', ');
+      const fpAccount=Object.values(FP_ACCOUNTS).find(a=>a.name===fpName);
+      const fpEmail=fpAccount?fpAccount.email:fpName.toLowerCase().replace(/\s+/g,'.')+'.fleet@talabat.com';
+      notifLog.innerHTML+=`<div class="notif-log-item"><div class="notif-icon sent">&#10003;</div><div class="notif-text"><div class="notif-title">${fpName} — Notified via Email</div><div class="notif-sub">${fpEvts.length} event(s): ${summary} &middot; ${fpRiderCount} riders</div><div class="notif-sub" style="margin-top:2px">Email: <strong>${fpEmail}</strong></div></div><div class="notif-time">Just now</div></div>`;
+    });
+
+    document.getElementById('pub-riders').textContent=parsedRows.length;
+    document.getElementById('notif-count').textContent=`${fpList.length} / ${fpList.length}`;
+    document.getElementById('notif-status').textContent='All notifications sent';
+    const now=new Date();
+    document.getElementById('publish-time').textContent=now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
+    document.getElementById('publish-by').textContent=`By ${currentUser?currentUser.name:'Admin'}`;
+
+    if (document.getElementById('notify-checkbox').checked) sendGmailNotifications(fpList);
+
+    goToStep(4);
+    btn.disabled=false;btn.textContent='Publish to Portal & Notify 3PLs';
+  },1800);
+}
+
+function sendGmailNotifications(fpList) {
+  fpList.forEach(fpName=>{
+    const fpAccount=Object.values(FP_ACCOUNTS).find(a=>a.name===fpName);
+    const fpEmail=fpAccount?fpAccount.email:'';
+    if (!fpEmail) return;
+
+    const fpEvts=Object.values(parsedEvents).filter(e=>e.fps.has(fpName));
+    let eventDetails='';
+    fpEvts.forEach(evt=>{
+      const riders=evt.riders.filter(r=>r.fp===fpName);
+      eventDetails+=`\n--- ${evt.name} ---\nDate: ${evt.date}\nTime: ${evt.time}\nLocation: ${evt.location}, ${evt.city}\nRiders assigned: ${riders.length}\n`;
+      riders.forEach(r=>{eventDetails+=`  - ${r.id} | ${r.name}\n`});
+    });
+
+    const subject=encodeURIComponent(`[Fleet Partner Portal] Your Events Calendar Has Been Updated`);
+    const body=encodeURIComponent(
+`Hello Partner,
+
+Your events calendar is now updated! Please check and ensure that your riders are attending the event as per the scheduled date, time and location.
+
+EVENT DETAILS:
+${eventDetails}
+Please log in to the Fleet Partner Portal to review the full schedule and rider allocations.
+
+Best regards,
+talabat Safety & Operations Team`
+    );
+
+    window.open(`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(fpEmail)}&su=${subject}&body=${body}`, '_blank');
+  });
+}
+
+function resetUpload(){document.getElementById('file-input').value='';goToStep(1)}
+
+function downloadTemplate() {
+  const headers=['Event ID','Event Date','Start Time','End Time','Event Type','Event / Session Name','Location','City','Fleet Partner Name','Rider ID','Rider Name','Manager / Contact','Attendance Status','Remarks','Mandatory?'];
+  const sample=['EVT-2026-05-28-01','2026-05-28','10:00 AM','12:00 PM','Training','First Aid Training','HEC, Al Quoz','Dubai','ABC Fleet','100245','Ahmed Ali','Operations Manager','Pending','','Yes'];
+  const csv=headers.join(',')+'\n'+sample.join(',')+'\n';
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='FP_Portal_Bulk_Upload_Template.csv';a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function showToast(msg, bg) {
+  const t=document.createElement('div');
+  t.style.cssText=`position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:${bg||'var(--navy)'};color:white;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;z-index:400;box-shadow:0 4px 12px rgba(0,0,0,.2)`;
+  t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function initApp() {
+  initAdminCharts();
+  renderUsers();
+}
+</script>
+</body>
+</html>
